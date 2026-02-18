@@ -1,0 +1,168 @@
+{
+	"info": {
+		"_postman_id": "35798b9a-610e-4fca-85da-714d4b8261f4",
+		"name": "Content API",
+		"description": "Create and fetch events, courses, and news from the API",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "34879775"
+	},
+	"item": [
+		{
+			"name": "Fetch Events",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/api/content/events?n=3",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"content",
+						"events"
+					],
+					"query": [
+						{
+							"key": "n",
+							"value": "3"
+						}
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Fetch Event by ID",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/api/content/events/{{event_id}}",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"content",
+						"events",
+						"{{event_id}}"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Fetch Courses",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/api/content/courses?n=3",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"content",
+						"courses"
+					],
+					"query": [
+						{
+							"key": "n",
+							"value": "3"
+						}
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Fetch Course by ID",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/api/content/courses/{{course_id}}",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"content",
+						"courses",
+						"{{course_id}}"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Fetch News",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/api/content/news?n=2",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"content",
+						"news"
+					],
+					"query": [
+						{
+							"key": "n",
+							"value": "2"
+						}
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Fetch News by ID",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/api/content/news/{{news_id}}",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"content",
+						"news",
+						"{{news_id}}"
+					]
+				}
+			},
+			"response": []
+		}
+	],
+	"variable": [
+		{
+			"key": "jwt_token",
+			"value": ""
+		},
+		{
+			"key": "base_url",
+			"value": "http://localhost:3000"
+		},
+		{
+			"key": "event_id",
+			"value": "replace-with-event-id"
+		},
+		{
+			"key": "course_id",
+			"value": "replace-with-course-id"
+		},
+		{
+			"key": "news_id",
+			"value": "replace-with-news-id"
+		}
+	]
+}

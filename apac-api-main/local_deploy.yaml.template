@@ -1,0 +1,34 @@
+runtime: nodejs20
+service: api-staging
+env: standard
+instance_class: F1
+handlers:
+  - url: /static/(.*)
+    static_files: public/\1
+    upload: public/.*
+  - url: .*
+    script: auto
+env_variables:
+  STAGING_BACKEND_BASE_URL: <>
+  STAGING_FRONTEND_BASE_URL: <>
+  DATABASE_URL: <>
+  DB_NAME: <>
+  DB_PASS: <>
+  DB_USER: <>
+  GCP_PROJECT_ID: <>
+  GCP_SERVICE_ACCOUNT_JSON: <>
+  GEMINI_API_KEY: <>
+  GMAIL_APP_PASSWORD: <>
+  GMAIL_USER: <>
+  INSTANCE_UNIX_SOCKET: <relevant docs: https://docs.cloud.google.com/sql/docs/mysql/connect-instance-cloud-run>
+  JWT_SECRET: <>
+  NODE_ENV: production
+automatic_scaling:
+  min_idle_instances: automatic
+  max_idle_instances: automatic
+  min_pending_latency: automatic
+  max_pending_latency: automatic
+  target_cpu_utilization: 0.5
+  min_instances: 1
+  max_instances: 1
+service_account:  <>

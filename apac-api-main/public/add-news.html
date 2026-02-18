@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Add News</title>
+    <style>
+      body {
+        font-family: sans-serif;
+        max-width: 600px;
+        margin: 40px auto;
+      }
+      label {
+        display: block;
+        margin-top: 1em;
+      }
+      input,
+      textarea {
+        width: 100%;
+        padding: 8px;
+        margin-top: 4px;
+      }
+      button {
+        margin-top: 1em;
+        padding: 10px 20px;
+      }
+      .success {
+        color: green;
+      }
+      .error {
+        color: red;
+      }
+      .small {
+        font-size: 0.9em;
+        color: #555;
+      }
+      .news-summary {
+        margin-top: 2em;
+      }
+      .news-item {
+        border-bottom: 1px solid #ccc;
+        padding: 10px 0;
+      }
+      .news-title {
+        font-weight: bold;
+      }
+      .news-date {
+        color: #888;
+        font-size: 0.95em;
+      }
+      select {
+        padding: 4px 8px;
+        margin-left: 5px;
+      }
+      form select[name="skillIds"] {
+        width: 100%;
+        margin-left: 0;
+        margin-top: 4px;
+      }
+      h3 {
+        margin-top: 2em;
+        margin-bottom: 0.5em;
+        color: #333;
+        border-bottom: 1px solid #ddd;
+        padding-bottom: 0.3em;
+      }
+      .required {
+        color: red;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>Add News</h2>
+    <form id="newsForm">
+      <h3>Basic Information</h3>
+      <label>Title * <input name="title" required /></label>
+      <label
+        >Summary <input name="summary" placeholder="Brief summary of the news"
+      /></label>
+      <label
+        >Content *
+        <textarea
+          name="content"
+          required
+          rows="6"
+          placeholder="Full news content"
+        ></textarea>
+      </label>
+      <label
+        >Source URL *
+        <input
+          name="sourceUrl"
+          required
+          placeholder="https://example.com/news-source"
+      /></label>
+      <label
+        >Read Time <input name="readTime" placeholder="e.g. 5 min read"
+      /></label>
+
+      <h3>Author & Skills</h3>
+      <label
+        >Author Name
+        <input name="authorName" placeholder="Enter author name (optional)" />
+      </label>
+      <label
+        >Skills
+        <select name="skillIds" multiple size="4">
+          <option value="">Loading skills...</option>
+        </select>
+        <div class="small">Hold Ctrl/Cmd to select multiple skills</div>
+      </label>
+
+      <h3>Key Facts</h3>
+      <label
+        >Key Facts
+        <textarea
+          name="keyFacts"
+          rows="4"
+          placeholder="Enter key facts, one per line"
+        ></textarea>
+      </label>
+
+      <h3>Further Reading</h3>
+      <label
+        >Further Reading
+        <textarea
+          name="furtherReading"
+          rows="4"
+          placeholder="Format: Title|URL (one per line)&#10;Example: Related Article|https://example.com/article"
+        ></textarea>
+      </label>
+
+      <h3>Media</h3>
+      <label
+        >Media URLs
+        <textarea
+          name="mediaUrls"
+          rows="3"
+          placeholder="Enter media URLs, one per line&#10;https://example.com/image1.jpg&#10;https://example.com/image2.jpg"
+        ></textarea>
+      </label>
+
+      <button type="submit">Add News</button>
+    </form>
+    <div id="result"></div>
+    <div class="news-summary">
+      <h3>All News</h3>
+      <div style="margin-bottom: 10px">
+        <label for="newsCount">Show: </label>
+        <select id="newsCount" onchange="fetchNews()">
+          <option value="5">5 news items</option>
+          <option value="10" selected>10 news items</option>
+          <option value="20">20 news items</option>
+          <option value="50">50 news items</option>
+          <option value="100">All news (100)</option>
+        </select>
+      </div>
+      <div id="newsList">Loading...</div>
+    </div>
+    <script>
+      async function fetchNews() {
+        const newsListDiv = document.getElementById("newsList");
+        const newsCount = document.getElementById("newsCount").value;
+        newsListDiv.textContent = "Loading...";
+        try {
+          const res = await fetch(`/api/content/news?n=${newsCount}`);
+          const newsArr = await res.json();
+          if (!Array.isArray(newsArr) || newsArr.length === 0) {
+            newsListDiv.textContent = "No news found.";
+            return;
+          }
+          newsListDiv.innerHTML = newsArr
+            .map(
+              (news, index) => `
+          <div class="news-item">
+            <div class="news-title">${index + 1}. ${news.title}</div>
+            <div class="news-date">${
+              news.date ? new Date(news.date).toLocaleString() : ""
+            }</div>
+            <div>${news.summary || ""}</div>
+            <div class="small">Skills: ${
+              news.tags ? news.tags.join(", ") : "None"
+            }</div>
+            ${
+              news.author
+                ? `<div class="small">Author: ${news.author.name}</div>`
+                : ""
+            }
+            <button onclick="editNews('${news.id}')">Edit</button>
+            <button onclick="deleteNews('${news.id}')">Delete</button>
+          </div>
+        `
+            )
+            .join("");
+      // Edit news function
+      window.editNews = async function(newsId) {
+        const newsListDiv = document.getElementById("newsList");
+        // Fetch the news item
+        const res = await fetch(`/api/content/news/${newsId}`);
+        if (!res.ok) {
+          alert("Failed to fetch news for editing.");
+          return;
+        }
+        const news = await res.json();
+        // Render a simple edit form inline (for demo)
+        newsListDiv.innerHTML = `
+          <form id="editNewsForm">
+            <h3>Edit News</h3>
+            <label>Title * <input name="title" value="${news.title || ''}" required /></label>
+            <label>Summary <input name="summary" value="${news.summary || ''}" /></label>
+            <label>Content *<textarea name="content" required rows="6">${news.content || ''}</textarea></label>
+            <label>Source URL *<input name="sourceUrl" value="${news.sourceUrl || ''}" required /></label>
+            <label>Read Time <input name="readTime" value="${news.readTime || ''}" /></label>
+            <button type="submit">Save</button>
+            <button type="button" onclick="fetchNews()">Cancel</button>
+          </form>
+        `;
+        document.getElementById("editNewsForm").onsubmit = async function(e) {
+          e.preventDefault();
+          const formData = new FormData(e.target);
+          const data = {
+            title: formData.get("title"),
+            summary: formData.get("summary"),
+            content: formData.get("content"),
+            sourceUrl: formData.get("sourceUrl"),
+            readTime: formData.get("readTime")
+          };
+          const updateRes = await fetch(`/api/content/news/${newsId}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data)
+          });
+          if (updateRes.ok) {
+            fetchNews();
+          } else {
+            alert("Failed to update news.");
+          }
+        };
+      };
+
+      // Delete news function
+      window.deleteNews = async function(newsId) {
+        if (!confirm("Are you sure you want to delete this news item?")) return;
+        const res = await fetch(`/api/content/news/${newsId}`, { method: "DELETE" });
+        if (res.ok) {
+          fetchNews();
+        } else {
+          alert("Failed to delete news.");
+        }
+      };
+        } catch (err) {
+          newsListDiv.textContent = "Failed to load news.";
+        }
+      }
+
+      async function loadSkills() {
+        try {
+          // Load skills
+          const skillsSelect = document.querySelector(
+            'select[name="skillIds"]'
+          );
+          const skillsRes = await fetch("/api/content/skills");
+          const skills = await skillsRes.json();
+
+          skillsSelect.innerHTML =
+            '<option value="">Select Skills (Optional)</option>' +
+            skills
+              .map(
+                (skill) => `<option value="${skill.id}">${skill.name}</option>`
+              )
+              .join("");
+        } catch (err) {
+          console.error("Failed to load skills:", err);
+          // Fallback content
+          const skillsSelect = document.querySelector(
+            'select[name="skillIds"]'
+          );
+
+          skillsSelect.innerHTML =
+            '<option value="">Select Skills (Optional)</option><option value="">Error loading skills</option>';
+        }
+      }
+      document.getElementById("newsForm").onsubmit = async function (e) {
+        e.preventDefault();
+        const form = e.target;
+        const formData = new FormData(form);
+
+        // Build the data object with all fields
+        const data = {
+          title: formData.get("title"),
+          content: formData.get("content"),
+          sourceUrl: formData.get("sourceUrl"),
+        };
+
+        // Optional fields
+        if (formData.get("summary")) data.summary = formData.get("summary");
+        if (formData.get("readTime")) data.readTime = formData.get("readTime");
+        if (formData.get("authorName"))
+          data.authorName = formData.get("authorName");
+
+        // Handle skill IDs (multiple selection)
+        const skillIds = Array.from(
+          form.querySelectorAll('select[name="skillIds"] option:checked')
+        )
+          .map((option) => option.value)
+          .filter((value) => value);
+        if (skillIds.length > 0) data.skillIds = skillIds;
+
+        // Handle key facts (one per line)
+        const keyFactsText = formData.get("keyFacts");
+        if (keyFactsText) {
+          data.keyFacts = keyFactsText
+            .split("\n")
+            .map((line) => line.trim())
+            .filter((line) => line)
+            .map((content) => ({ content }));
+        }
+
+        // Handle further reading (Title|URL format)
+        const furtherReadingText = formData.get("furtherReading");
+        if (furtherReadingText) {
+          data.furtherReading = furtherReadingText
+            .split("\n")
+            .map((line) => line.trim())
+            .filter((line) => line && line.includes("|"))
+            .map((line) => {
+              const [title, url] = line.split("|").map((part) => part.trim());
+              return { title, url };
+            });
+        }
+
+        // Handle media URLs (one per line)
+        const mediaUrlsText = formData.get("mediaUrls");
+        if (mediaUrlsText) {
+          // For now, we'll just store the URLs as a note since we'd need to create Media records
+          // In a real implementation, you'd want to create Media records first, then reference them
+          data.mediaNote = mediaUrlsText; // This is a custom field for demonstration
+        }
+
+        const res = await fetch("/api/content/news", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data),
+        });
+
+        const resultDiv = document.getElementById("result");
+        if (res.ok) {
+          const news = await res.json();
+          resultDiv.textContent = "News added: " + news.title;
+          resultDiv.className = "success";
+          form.reset();
+          fetchNews(); // Refresh news list
+        } else {
+          const err = await res.json();
+          resultDiv.textContent = err.error || "Failed to add news.";
+          resultDiv.className = "error";
+        }
+      };
+      // Initial fetch
+      fetchNews();
+      loadSkills();
+    </script>
+  </body>
+</html>

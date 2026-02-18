@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Add Events</title>
+    <style>
+      body { font-family: sans-serif; max-width: 600px; margin: 40px auto; }
+      label { display: block; margin-top: 1em; }
+      input, textarea, select { width: 100%; padding: 8px; margin-top: 4px; }
+      button { margin-top: 1em; padding: 10px 20px; }
+      .success { color: green; }
+      .error { color: red; }
+      .small { font-size: 0.9em; color: #555; }
+      .item { border-bottom: 1px solid #ccc; padding: 10px 0; }
+      .item-title { font-weight: bold; }
+      .item-date { color: #888; font-size: 0.95em; }
+    </style>
+  </head>
+  <body>
+    <h2>Add Event</h2>
+    <form id="eventForm">
+      <h3>Basic Information</h3>
+      <label>Title *<input name="title" required /></label>
+      <label>Details *<textarea name="details" rows="4" required></textarea></label>
+      <label>Event Date *<input type="datetime-local" name="eventDate" required /></label>
+
+      <h3>Skills</h3>
+      <label>
+        Skills
+        <select name="skillIds" multiple size="4">
+          <option>Loading skills...</option>
+        </select>
+        <div class="small">Hold Ctrl/Cmd to select multiple</div>
+      </label>
+
+      <button type="submit">Add Event</button>
+    </form>
+    <div id="result"></div>
+
+    <div class="events-summary">
+      <h3>All Events</h3>
+      <label for="eventCount">Show:</label>
+      <select id="eventCount" onchange="fetchEvents()">
+        <option value="5">5 events</option>
+        <option value="10" selected>10 events</option>
+        <option value="20">20 events</option>
+        <option value="50">50 events</option>
+        <option value="100">All (100)</option>
+      </select>
+      <div id="eventList">Loading...</div>
+    </div>
+
+    <script>
+      async function loadSkills() {
+        try {
+          const skillsRes = await fetch('/api/content/skills');
+          const skills = await skillsRes.json();
+          const select = document.querySelector('select[name="skillIds"]');
+          select.innerHTML = skills
+            .map(s => `<option value="${s.id}">${s.name}</option>`)
+            .join('');
+        } catch (err) {
+          console.error('Failed to load skills', err);
+        }
+      }
+
+      async function fetchEvents() {
+        const list = document.getElementById('eventList');
+        const count = document.getElementById('eventCount').value;
+        list.textContent = 'Loading...';
+        try {
+          const res = await fetch(`/api/content/events?n=${count}`);
+          const arr = await res.json();
+          if (!Array.isArray(arr) || arr.length === 0) {
+            list.textContent = 'No events found.';
+            return;
+          }
+          list.innerHTML = arr.map((ev, i) => `
+            <div class="item">
+              <div class="item-title">${i+1}. ${ev.title}</div>
+              <div class="item-date">${new Date(ev.eventDate).toLocaleString()}</div>
+              <div>${ev.details}</div>
+              <div class="small">Skills: ${ev.skills.map(s => s.skill.name).join(', ') || 'None'}</div>
+              <button onclick="editEvent('${ev.id}')">Edit</button>
+              <button onclick="deleteEvent('${ev.id}')">Delete</button>
+            </div>
+          `).join('');
+        } catch (err) {
+          list.textContent = 'Failed to load events.';
+        }
+      }
+
+      window.editEvent = async function(id) {
+        const list = document.getElementById('eventList');
+        try {
+          const res = await fetch(`/api/content/events/${id}`);
+          if (!res.ok) { alert('Failed to fetch event'); return; }
+          const ev = await res.json();
+          const dt = new Date(ev.eventDate);
+          const local = dt.toISOString().slice(0,16);
+          list.innerHTML = `
+            <form id="editForm">
+              <h3>Edit Event</h3>
+              <label>Title *<input name="title" value="${ev.title}" required /></label>
+              <label>Details *<textarea name="details" rows="4" required>${ev.details}</textarea></label>
+              <label>Event Date *<input type="datetime-local" name="eventDate" value="${local}" required /></label>
+              <button type="submit">Save</button>
+              <button type="button" onclick="fetchEvents()">Cancel</button>
+            </form>
+          `;
+          document.getElementById('editForm').onsubmit = async e => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const data = {
+              title: fd.get('title'),
+              details: fd.get('details'),
+              eventDate: new Date(fd.get('eventDate')).toISOString()
+            };
+            const upd = await fetch(`/api/content/events/${id}`, {
+              method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data)
+            });
+            if (upd.ok) fetchEvents(); else alert('Failed to update');
+          };
+        } catch (err) {
+          alert('Error loading event');
+        }
+      };
+
+      window.deleteEvent = async function(id) {
+        if (!confirm('Delete this event?')) return;
+        const res = await fetch(`/api/content/events/${id}`, { method: 'DELETE' });
+        if (res.ok) fetchEvents(); else alert('Failed to delete');
+      };
+
+      document.getElementById('eventForm').onsubmit = async e => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const data = {
+          title: fd.get('title'),
+          details: fd.get('details'),
+          eventDate: new Date(fd.get('eventDate')).toISOString()
+        };
+        const skillOpts = Array.from(e.target.querySelectorAll('select[name="skillIds"] option:checked'))
+          .map(o => o.value).filter(v => v);
+        if (skillOpts.length) data.skillIds = skillOpts;
+        const res = await fetch('/api/content/events', {
+          method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data)
+        });
+        const result = document.getElementById('result');
+        if (res.ok) {
+          result.textContent = 'Event added'; result.className='success'; e.target.reset(); fetchEvents();
+        } else {
+          const err = await res.json(); result.textContent = err.error || 'Failed to add'; result.className='error';
+        }
+      };
+
+      // init
+      loadSkills(); fetchEvents();
+    </script>
+  </body>
+</html>

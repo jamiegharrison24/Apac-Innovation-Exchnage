@@ -1,0 +1,80 @@
+name: 🌐 GAE Deploy
+
+on:
+  # Auto‐run on every push to main
+  push:
+    branches:
+      - main
+  # Allow manual runs (for prod)
+  workflow_dispatch:
+
+jobs:
+  staging:
+    # only run on a push to main
+    # if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # only run when manually triggered
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Inject env vars into app.yaml
+        run: |
+          sed -i "s|__NEXT_PUBLIC_GOOGLE_CLIENT_ID__|${{ secrets.NEXT_PUBLIC_GOOGLE_CLIENT_ID }}|g" staging.yaml
+          sed -i "s|__GOOGLE_CLIENT_ID__|${{ secrets.GOOGLE_CLIENT_ID }}|g" staging.yaml
+          sed -i "s|__HEYGEN_API_KEY__|${{ secrets.HEYGEN_API_KEY }}|g" staging.yaml
+          sed -i "s|__NEXT_PUBLIC_HEYGEN_BASE_API_URL__|${{ secrets.NEXT_PUBLIC_HEYGEN_BASE_API_URL }}|g" staging.yaml
+          sed -i "s|__NEXT_PUBLIC_BACKEND_API__|${{ secrets.NEXT_PUBLIC_BACKEND_API }}|g" staging.yaml
+
+      - name: Authenticate to GCP (Staging)
+        uses: google-github-actions/auth@v1
+        with:
+          credentials_json: ${{ secrets.STAGING_GCP_SA_KEY }}
+
+      - name: Deploy to App Engine (Staging)
+        uses: google-github-actions/deploy-appengine@v0.5.0
+        with:
+          project_id: ${{ secrets.STAGING_GCP_PROJECT_ID }}
+          promote: true
+          deliverables: staging.yaml
+          version: staging-${{ github.sha }}
+          flags: '--verbosity=debug --log-http'
+
+      - name: Post-deploy confirmation
+        run: echo "👩‍💻 Staging deployed at https://staging-dot-${{ secrets.STAGING_GCP_PROJECT_ID }}.appspot.com"
+
+  production:
+    # only run when manually triggered
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Inject env vars into app.yaml
+        run: |
+          sed -i "s|__NEXT_PUBLIC_GOOGLE_CLIENT_ID__|${{ secrets.NEXT_PUBLIC_GOOGLE_CLIENT_ID }}|g" app.yaml
+          sed -i "s|__GOOGLE_CLIENT_ID__|${{ secrets.GOOGLE_CLIENT_ID }}|g" app.yaml
+          sed -i "s|__HEYGEN_API_KEY__|${{ secrets.HEYGEN_API_KEY }}|g" app.yaml
+          sed -i "s|__NEXT_PUBLIC_HEYGEN_BASE_API_URL__|${{ secrets.NEXT_PUBLIC_HEYGEN_BASE_API_URL }}|g" app.yaml
+          sed -i "s|__NEXT_PUBLIC_BACKEND_API__|${{ secrets.NEXT_PUBLIC_BACKEND_API }}|g" app.yaml
+
+      - name: Authenticate to GCP (Production)
+        uses: google-github-actions/auth@v1
+        with:
+          credentials_json: ${{ secrets.PROD_GCP_SA_KEY }}
+
+      - name: Deploy to App Engine (Production)
+        uses: google-github-actions/deploy-appengine@v0.5.0
+        with:
+          project_id: ${{ secrets.PROD_GCP_PROJECT_ID }}
+          promote: true
+          deliverables: app.yaml
+          version: prod-${{ github.sha }}
+          flags: '--verbosity=debug --log-http'
+
+      - name: Post-deploy confirmation
+        run: echo "🚀 Production live at https://${{ secrets.PROD_GCP_PROJECT_ID }}.appspot.com"

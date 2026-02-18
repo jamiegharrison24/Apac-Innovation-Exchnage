@@ -1,0 +1,23 @@
+runtime: nodejs20
+service: default
+env: standard
+
+env_variables:
+  NEXT_PUBLIC_GOOGLE_CLIENT_ID: '__NEXT_PUBLIC_GOOGLE_CLIENT_ID__'
+  GOOGLE_CLIENT_ID: '__GOOGLE_CLIENT_ID__'
+  HEYGEN_API_KEY: '__HEYGEN_API_KEY__'
+  NEXT_PUBLIC_HEYGEN_BASE_API_URL: '__NEXT_PUBLIC_HEYGEN_BASE_API_URL__'
+  NEXT_PUBLIC_BACKEND_API: '__NEXT_PUBLIC_BACKEND_API__'
+
+instance_class: F1
+
+entrypoint: npm run build && npm run start
+
+automatic_scaling:
+  min_instances: 1
+  max_instances: 1
+  target_cpu_utilization: 0.5
+
+handlers:
+  - url: /static
+    static_dir: public

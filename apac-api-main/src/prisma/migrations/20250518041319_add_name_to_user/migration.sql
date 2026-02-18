@@ -1,0 +1,5 @@
+-- AlterTable
+ALTER TABLE "User" ADD COLUMN     "displayName" TEXT,
+ADD COLUMN     "firstName" TEXT NOT NULL DEFAULT 'First',
+ADD COLUMN     "lastName" TEXT NOT NULL DEFAULT 'Last',
+ADD COLUMN     "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;

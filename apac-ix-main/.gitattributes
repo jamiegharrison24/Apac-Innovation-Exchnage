@@ -1,0 +1,2 @@
+  # configure Git on Windows to use LF line endings when committing staged files or when fetching from a remote repo
+  * text=auto eol=lf

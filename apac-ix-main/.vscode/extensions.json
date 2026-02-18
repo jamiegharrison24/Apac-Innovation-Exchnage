@@ -1,0 +1,8 @@
+// vscode recommended extension to improve workflow
+{
+  "recommendations": [
+    "dbaeumer.vscode-eslint", // ESLint
+    "esbenp.prettier-vscode", // Prettier
+    "bradlc.vscode-tailwindcss" // Tailwind IntelliSense
+  ]
+}

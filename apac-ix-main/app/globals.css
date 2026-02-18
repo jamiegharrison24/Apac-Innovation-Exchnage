@@ -1,0 +1,207 @@
+/* app/globals.css */
+
+/* Import Tailwind's base, components, and utilities layers */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Define CSS Variables and Base Styles */
+@layer base {
+  /* Light Mode Color Scheme (Default) */
+  :root {
+    /* Base */
+    --background: 220 50% 98%; /* Neutral 50: #F8F9FC */
+    --foreground: 225 17% 30%; /* Neutral 800: #3C4357 */
+
+    /* Primary Brand Colors */
+    --primary: 260 100% 72%; /* Primary Base: #A16EFF */
+    --primary-foreground: 0 0% 100%; /* White: #FFFFFF */
+    --primary-start: 266 100% 74%; /* Gradient Start: #BA7AFF */
+    --primary-end: 233 100% 76%; /* Gradient End: #8897FF */
+
+    /* Secondary Brand Colors */
+    --secondary: 233 100% 76%; /* Secondary Base: #8897FF */
+    --secondary-foreground: 226 23% 15%; /* Neutral 900: #1E222E */
+
+    /* UI Elements */
+    --card: 222 43% 95%; /* Neutral 100: #F1F3F8 */
+    --card-foreground: 225 17% 30%; /* Neutral 800: #3C4357 */
+    --popover: 222 43% 95%; /* Neutral 100: #F1F3F8 */
+    --popover-foreground: 225 17% 30%; /* Neutral 800: #3C4357 */
+    --muted: 225 33% 90%; /* Neutral 200: #E6E9F2 */
+    --muted-foreground: 226 13% 55%; /* Neutral 600: #7D859C */
+    --accent: 225 33% 90%; /* Neutral 200: #E6E9F2 */
+    --accent-foreground: 225 17% 30%; /* Neutral 800: #3C4357 */
+    --destructive: 0 84% 60%; /* Error Red: #EF4444 */
+    --destructive-foreground: 0 0% 100%; /* White: #FFFFFF */
+    --border: 225 33% 90%; /* Neutral 200: #E6E9F2 */
+    --input: 223 26% 88%; /* Neutral 300: #D8DCE9 */
+    --ring: 260 100% 72%; /* Primary Base: #A16EFF */
+
+    /* Chart Colors */
+    --chart-1: 260 100% 72%; /* Primary Base */
+    --chart-2: 233 100% 76%; /* Secondary Base */
+    --chart-3: 260 100% 81%; /* Primary Light (#C5A0FF) */
+    --chart-4: 233 100% 83%; /* Secondary Light (#A6B0FF) */
+    --chart-5: 260 100% 64%; /* Primary Dark (#864CFF) */
+
+    /* Border Radius */
+    --radius: 0.75rem; /* Adjust default radius (12px) as needed */
+  }
+
+  /* Dark Mode Color Scheme */
+  .dark {
+    /* Base */
+    --background: 226 23% 15%; /* Neutral 900: #1E222E */
+    --foreground: 225 33% 90%; /* Neutral 200: #E6E9F2 */
+
+    /* Primary Brand Colors */
+    --primary: 260 100% 72%; /* Primary Base: #A16EFF */
+    --primary-foreground: 0 0% 100%; /* White: #FFFFFF */
+    --primary-start: 266 100% 74%; /* Gradient Start: #BA7AFF */
+    --primary-end: 233 100% 76%; /* Gradient End: #8897FF */
+
+    /* Secondary Brand Colors */
+    --secondary: 233 100% 76%; /* Secondary Base: #8897FF */
+    --secondary-foreground: 226 23% 15%; /* Neutral 900: #1E222E */
+
+    /* UI Elements */
+    --card: 225 17% 10%; /* Neutral 950: #13161D */
+    --card-foreground: 225 33% 90%; /* Neutral 200: #E6E9F2 */
+    --popover: 225 17% 10%; /* Neutral 950: #13161D */
+    --popover-foreground: 225 33% 90%; /* Neutral 200: #E6E9F2 */
+    --muted: 225 17% 30%; /* Neutral 800: #3C4357 */
+    --muted-foreground: 225 17% 70%; /* Neutral 400: #BFC6D9 */
+    --accent: 225 17% 30%; /* Neutral 800: #3C4357 */
+    --accent-foreground: 225 33% 90%; /* Neutral 200: #E6E9F2 */
+    --destructive: 0 84% 60%; /* Error Red: #EF4444 (Consider adjusting for dark mode if needed) */
+    --destructive-foreground: 0 0% 100%; /* White: #FFFFFF */
+    --border: 225 17% 30%; /* Neutral 800: #3C4357 */
+    --input: 225 17% 30%; /* Neutral 800: #3C4357 */
+    --ring: 260 100% 72%; /* Primary Base: #A16EFF */
+
+    /* Chart Colors (HSL values stay same, perceived color changes with background) */
+    --chart-1: 260 100% 72%;
+    --chart-2: 233 100% 76%;
+    --chart-3: 260 100% 81%;
+    --chart-4: 233 100% 83%;
+    --chart-5: 260 100% 64%;
+
+    /* Border Radius (Usually same, but can be different) */
+    /* --radius: 0.75rem; */
+  }
+
+  /* Define animation duration variable for consistency */
+  :root {
+    --animation-duration: 0.5s; /* Default animation duration */
+  }
+}
+
+/* Apply Base Styles using CSS Variables */
+@layer base {
+  * {
+    @apply border-border; /* Set default border color for all elements */
+  }
+  body {
+    @apply bg-background text-foreground; /* Set default background and text color */
+    /* Add font smoothing for better readability */
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* Styles for news content */
+.prose blockquote {
+  font-style: italic;
+  color: #4b5563;
+  position: relative;
+}
+
+.prose blockquote::before {
+  content: '"';
+  position: absolute;
+  top: -20px;
+  left: -10px;
+  font-size: 3rem;
+  color: rgba(186, 122, 255, 0.2);
+  font-family: Georgia, serif;
+}
+
+/* Animation and Transition */
+@keyframes fadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes bounce-x {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes heartbeat {
+  0% {
+    transform: scale(1);
+  }
+  25% {
+    transform: scale(1.2);
+  }
+  50% {
+    transform: scale(1);
+  }
+  75% {
+    transform: scale(1.2);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@layer utilities {
+  .animate-bounce-x {
+    animation: bounce-x 0.6s ease-in-out infinite;
+  }
+
+  .animate-heartbeat {
+    animation: heartbeat 0.5s ease-in-out;
+  }
+}
+
+/* Smooth scrolling for the whole page */
+html {
+  scroll-behavior: smooth;
+}
+
+@layer utilities {
+  .scrollbar-hide {
+    /* hide scrollbar in Firefox and IE */
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    /* hide scrollbar in WebKit browsers */
+    display: none;
+  }
+}
+
+@layer utilities {
+  .scrollbar-hide {
+    /* hide scrollbar in Firefox and IE */
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    /* hide scrollbar in WebKit browsers */
+    display: none;
+  }
+}

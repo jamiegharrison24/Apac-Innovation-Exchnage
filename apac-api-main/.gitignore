@@ -1,0 +1,8 @@
+/node_modules
+/dist
+/coverage
+.vscode
+.env*
+.DS_Store
+apac-innovation-exchange-*.json
+local_deploy.yaml

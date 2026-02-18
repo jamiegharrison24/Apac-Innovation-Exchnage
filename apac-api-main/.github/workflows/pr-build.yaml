@@ -1,0 +1,30 @@
+name: PR Build Check
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  build:
+    name: Install & Build
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Check out the PR’s code
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # 2. Set up Node.js (adjust version as needed)
+      - name: Use Node.js 18
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+          cache: 'npm'
+
+      # 3. Install dependencies
+      - name: Install dependencies
+        run: npm ci
+
+      # 4. Run the build
+      - name: Build
+        run: npm run build

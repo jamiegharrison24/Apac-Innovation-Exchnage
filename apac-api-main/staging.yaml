@@ -1,0 +1,32 @@
+runtime: nodejs20
+service: api-staging
+env: standard
+
+env_variables:
+  STAGING_BACKEND_BASE_URL: "__STAGING_BACKEND_BASE_URL__"
+  STAGING_FRONTEND_BASE_URL: "__STAGING_FRONTEND_BASE_URL__"
+  DATABASE_URL: "__DATABASE_URL__"
+  JWT_SECRET: "__JWT_SECRET__"
+  INSTANCE_UNIX_SOCKET: "__INSTANCE_UNIX_SOCKET__"
+  DB_USER: "__DB_USER__"
+  DB_PASS: "__DB_PASS__"
+  DB_NAME: "__DB_NAME__"
+  GMAIL_USER: "__GMAIL_USER__"
+  GMAIL_APP_PASSWORD: "__GMAIL_APP_PASSWORD__"
+  BASE_URL: "__BASE_URL__"
+  GEMINI_API_KEY: "__GEMINI_API_KEY__"
+  GCP_PROJECT_ID: "__GCP_PROJECT_ID__"
+  GCP_SERVICE_ACCOUNT_JSON: "__GCP_SERVICE_ACCOUNT_JSON__"
+
+instance_class: F1
+
+entrypoint: npm run start
+
+automatic_scaling:
+  min_instances: 1
+  max_instances: 1
+  target_cpu_utilization: 0.5
+
+handlers:
+  - url: /static
+    static_dir: public

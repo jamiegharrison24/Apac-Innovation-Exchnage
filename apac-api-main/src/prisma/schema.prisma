@@ -1,0 +1,662 @@
+// Database setup for Prisma ORM
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// -------------------- User and Authentication Models --------------------
+
+model User {
+  id                String   @id @default(uuid())
+  email             String   @unique
+  password          String
+  googleAccount     Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  emailVerified     Boolean  @default(false)
+  verificationToken String?  @unique
+  profileImageUrl   String?
+  displayName       String?
+  firstName         String?
+  lastName          String?
+
+  // Additional profile fields
+  mobile                      String?
+  bio                         String?
+  languagesSpoken             String[] @default([])
+  profileCompletionPercentage Int      @default(0)
+  onboardingCompleted         Boolean  @default(false)
+
+  // Collaboration targeting fields
+  industryFocus         String[] @default([]) // Array of industry sectors
+  geographicPreferences String[] @default([]) // Array of countries/regions
+
+  updatedAt              DateTime                    @default(now()) @updatedAt
+  ChatSession            ChatSession[]
+  employmentHistory      Employment[]
+  education              Education[]
+  certifications         Certification[]
+  innovationAreas        UserInnovationArea[]
+  collaborationInterests UserCollaborationInterest[]
+  availability           Availability?
+  privacySettings        PrivacySettings?
+  socialLinks            SocialLinks?
+  skills                 UserSkill[]
+
+  // Indexes for profile optimization
+  @@index([displayName])
+  @@index([profileCompletionPercentage])
+  @@index([onboardingCompleted])
+  @@index([industryFocus])
+  @@index([geographicPreferences])
+  @@index([createdAt])
+  @@index([displayName, onboardingCompleted]) // Composite for public profiles
+}
+
+model Employment {
+  id                    String    @id @default(uuid())
+  userId                String
+  company               String
+  jobTitle              String
+  location              String?
+  primaryIndustrySector String?
+  startDate             DateTime
+  endDate               DateTime?
+  description           String?
+  isCurrent             Boolean   @default(false)
+  user                  User      @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([userId, isCurrent])
+  @@index([userId, startDate]) // For chronological employment history
+  @@index([primaryIndustrySector]) // For industry-based matching
+  @@index([company]) // For company-based searches
+  @@index([userId, primaryIndustrySector]) // User employment by industry
+}
+
+model UserSkill {
+  id      String    @id @default(uuid())
+  userId  String
+  skillId String
+  type    SkillType
+  skill   Skill     @relation(fields: [skillId], references: [id])
+  user    User      @relation(fields: [userId], references: [id])
+
+  @@unique([userId, skillId])
+  @@index([userId]) // Fast profile skills lookup
+  @@index([skillId]) // Fast skill-based matching
+  @@index([type]) // Filter by skill type (known/needed)
+  @@index([skillId, type]) // Composite for skills matching with type filter
+  @@index([userId, type]) // User skills by type for discovery
+}
+
+model Skill {
+  id                String             @id @default(uuid())
+  name              String             @unique
+  userSkills        UserSkill[]
+  eventSkills       EventSkill[]
+  NewsArticleSkills NewsArticleSkill[]
+  courseSkills      CourseSkill[]
+  reportSkills      ReportSkill[]
+
+  @@index([name]) // Fast skill name lookup for search
+}
+
+// -------------------- Content-Hub: Core --------------------
+
+// Profile use for authors, speakers, reporters, and etc
+model Profile {
+  id           String  @id @default(cuid())
+  name         String
+  title        String?
+  organization String?
+  avatar       String?
+  bio          String?
+
+  // Relations
+  newsArticles  NewsArticle[]  @relation("NewsAuthor")
+  reportAuthors ReportAuthor[]
+  eventSpeakers EventSpeaker[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// -------------------- Content-Hub: News Articles --------------------
+model NewsArticle {
+  id           String             @id @default(cuid())
+  date         DateTime // from API date/date-time
+  title        String
+  summary      String
+  readTime     String?
+  tags         String[]           @db.Text // Postgres text[]
+  heroImageUrl String?
+  heroImageAlt String?
+  content      String // HTML
+  category     String?
+  sourceUrl    String?
+  updatedAtRaw DateTime? // mirrors API 'updatedAt' if present
+  skills       NewsArticleSkill[]
+
+  // Author (single)
+  authorId String
+  author   Profile @relation("NewsAuthor", fields: [authorId], references: [id])
+
+  // Self-related articles (implicit many-to-many)
+  relatedArticles NewsArticle[] @relation("NewsRelated")
+  relatedBy       NewsArticle[] @relation("NewsRelated")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([date])
+  @@index([authorId])
+}
+
+model NewsArticleSkill {
+  newsArticleId String
+  skillId       String
+  news          NewsArticle @relation(fields: [newsArticleId], references: [id])
+  skill         Skill       @relation(fields: [skillId], references: [id])
+
+  @@id([newsArticleId, skillId])
+}
+
+// -------------------- Content-Hub: Reports --------------------
+
+model Report {
+  id         String          @id @default(cuid())
+  title      String
+  slug       String          @unique
+  // Category (optional; can be inlined if you prefer)
+  categoryId String?
+  category   ReportCategory? @relation(fields: [categoryId], references: [id])
+
+  date          DateTime
+  formattedDate String?
+  summary       String
+  pageCount     Int
+  coverImage    String?
+  downloadUrl   String?
+
+  // Authors via join
+  authors ReportAuthor[]
+
+  // Body
+  sections ReportSection[]
+
+  // Stats (embedded)
+  tags        String[]      @db.Text
+  downloads   Int           @default(0)
+  views       Int           @default(0)
+  shares      Int           @default(0)
+  readingTime String
+  lastUpdated DateTime
+  skills      ReportSkill[]
+
+  keyFindings String[] @db.Text
+
+  // Self-related reports (implicit many-to-many)
+  relatedReports Report[] @relation("RelatedReports")
+  relatedBy      Report[] @relation("RelatedReports")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([date])
+  @@index([categoryId])
+}
+
+model ReportSkill {
+  reportId String
+  skillId  String
+  report   Report @relation(fields: [reportId], references: [id])
+  skill    Skill  @relation(fields: [skillId], references: [id])
+
+  @@id([reportId, skillId])
+}
+
+model ReportCategory {
+  id   String @id @default(cuid())
+  name String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  report    Report[]
+}
+
+model ReportAuthor {
+  // Join table: Report ↔ Profile
+  reportId  String
+  profileId String
+  order     Int    @default(0) // keep author order
+
+  report  Report  @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@id([reportId, profileId])
+  @@index([profileId])
+}
+
+model ReportSection {
+  id       String @id @default(cuid())
+  reportId String
+  title    String
+  content  String // HTML
+  order    Int    @default(0)
+
+  report  Report                @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  visuals ReportVisualization[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([reportId, order])
+}
+
+enum VisualizationType {
+  chart
+  graph
+  table
+  image
+}
+
+model ReportVisualization {
+  id          String            @id @default(cuid())
+  sectionId   String
+  title       String
+  type        VisualizationType
+  description String?
+  dataSource  String?
+
+  section ReportSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([sectionId])
+}
+
+// -------------------- Content-Hub: Events --------------------
+enum EventStatus {
+  scheduled
+  postponed
+  canceled
+  completed
+}
+
+enum EventFormat {
+  in_person
+  online
+  hybrid
+}
+
+model EventCategory {
+  id     String  @id @default(cuid())
+  name   String  @unique
+  events Event[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Event {
+  id    String @id @default(cuid())
+  title String
+  slug  String @unique
+
+  categoryId String?
+  category   EventCategory? @relation(fields: [categoryId], references: [id])
+
+  startsAt DateTime
+  endsAt   DateTime?
+  timezone String
+  status   EventStatus @default(scheduled)
+  format   EventFormat @default(in_person)
+
+  location     String
+  venueName    String?
+  addressLine1 String?
+  addressLine2 String?
+  city         String?
+  region       String?
+  country      String?
+  postalCode   String?
+  latitude     Float?
+  longitude    Float?
+  mapUrl       String?
+  mapImageUrl  String?
+
+  platformName String?
+  joinUrl      String?
+
+  summary     String
+  description String
+  imageUrl    String
+
+  registerUrl   String?
+  registerLabel String?
+
+  attendees Int @default(0)
+  capacity  Int @default(0)
+
+  tags           String[] @db.Text
+  keyHighlights  String[] @db.Text
+  communityFocus String[] @db.Text
+  benefits       String[] @db.Text
+
+  // Relations
+  speakers      EventSpeaker[]
+  faqs          EventFAQ[]
+  skills        EventSkill[]
+  similarEvents Event[]        @relation("SimilarEvents")
+  similarTo     Event[]        @relation("SimilarEvents")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([startsAt])
+  @@index([categoryId])
+  @@index([status])
+  @@index([timezone])
+}
+
+model EventSpeaker {
+  eventId   String
+  profileId String
+  order     Int    @default(0)
+
+  event   Event   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@id([eventId, profileId])
+  @@index([profileId])
+}
+
+model EventFAQ {
+  id       String @id @default(cuid())
+  eventId  String
+  question String
+  answer   String
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([eventId])
+}
+
+model EventSkill {
+  eventId String
+  skillId String
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  skill Skill @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@id([eventId, skillId])
+  @@index([eventId])
+  @@index([skillId])
+}
+
+// -------------------- Content-Hub: Media --------------------
+
+enum MediaType {
+  training
+  interview
+  webinar
+  presentation
+  podcast
+  lesson
+  other
+  video
+  audio
+}
+
+enum MediaCategory {
+  training
+  interview
+  webinar
+  presentation
+}
+
+model Media {
+  id              String         @id @default(uuid())
+  title           String
+  description     String
+  durationSeconds Int
+  durationLabel   String
+  thumbnailUrl    String?
+  thumbnailAlt    String?
+  type            MediaType
+  category        MediaCategory?
+  isTrending      Boolean        @default(false)
+  trendingRank    Int?
+  isFeatured      Boolean        @default(false)
+  publishedAt     DateTime
+  authorName      String?
+  videoUrl        String
+  views           BigInt         @default(0)
+  likes           BigInt         @default(0)
+
+  // Denormalized tags to match other modules
+  tags String[] @db.Text
+
+  // Related media (self relation via join)
+  related   MediaRelated[] @relation("MediaRelated_media")
+  relatedBy MediaRelated[] @relation("MediaRelated_related")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([publishedAt])
+  @@index([isTrending, trendingRank])
+  @@index([isFeatured])
+  @@index([type])
+  @@index([category])
+}
+
+model MediaRelated {
+  mediaId        String
+  relatedMediaId String
+  sortOrder      Int    @default(0)
+
+  media        Media @relation("MediaRelated_media", fields: [mediaId], references: [id], onDelete: Cascade)
+  relatedMedia Media @relation("MediaRelated_related", fields: [relatedMediaId], references: [id], onDelete: Cascade)
+
+  @@id([mediaId, relatedMediaId])
+  @@index([relatedMediaId])
+}
+
+// -------------------- Course --------------------
+model Course {
+  id        String        @id @default(uuid())
+  title     String
+  content   String
+  createdAt DateTime      @default(now())
+  skills    CourseSkill[]
+}
+
+model CourseSkill {
+  courseId String
+  skillId  String
+  course   Course @relation(fields: [courseId], references: [id])
+  skill    Skill  @relation(fields: [skillId], references: [id])
+
+  @@id([courseId, skillId])
+}
+
+// -------------------- Chat --------------------
+
+model ChatSession {
+  id        String        @id @default(uuid())
+  userId    String?
+  createdAt DateTime      @default(now())
+  messages  ChatMessage[]
+  user      User?         @relation(fields: [userId], references: [id])
+}
+
+model ChatMessage {
+  id        String      @id @default(uuid())
+  sessionId String
+  role      MessageRole
+  content   String
+  createdAt DateTime    @default(now())
+  session   ChatSession @relation(fields: [sessionId], references: [id])
+
+  @@index([sessionId])
+}
+
+model Education {
+  id          String    @id @default(uuid())
+  userId      String
+  degree      String
+  institution String
+  startDate   DateTime
+  endDate     DateTime?
+  description String?
+  isCurrent   Boolean   @default(false)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([userId, isCurrent])
+  @@index([userId, startDate]) // For chronological education history
+  @@index([institution]) // For institution-based searches
+  @@index([degree]) // For degree-based matching
+}
+
+model Certification {
+  id           String    @id @default(uuid())
+  userId       String
+  name         String
+  issuer       String
+  issueDate    DateTime
+  expiryDate   DateTime?
+  credentialId String?
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([userId, issueDate]) // For chronological certification history
+  @@index([issuer]) // For issuer-based searches
+  @@index([name]) // For certification name searches
+  @@index([expiryDate]) // For active certifications filtering
+}
+
+model InnovationArea {
+  id          String               @id @default(uuid())
+  name        String               @unique
+  description String?
+  users       UserInnovationArea[]
+}
+
+model UserInnovationArea {
+  userId           String
+  innovationAreaId String
+  user             User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  innovationArea   InnovationArea @relation(fields: [innovationAreaId], references: [id], onDelete: Cascade)
+
+  @@id([userId, innovationAreaId])
+  @@index([innovationAreaId]) // For finding users with specific innovation areas
+  @@index([userId]) // For user's innovation areas lookup
+}
+
+model CollaborationInterest {
+  id          String                      @id @default(uuid())
+  name        String                      @unique
+  description String?
+  users       UserCollaborationInterest[]
+}
+
+model UserCollaborationInterest {
+  userId                  String
+  collaborationInterestId String
+  goalDescriptor          String? // User's specific goal for this collaboration type
+  user                    User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  collaborationInterest   CollaborationInterest @relation(fields: [collaborationInterestId], references: [id], onDelete: Cascade)
+
+  @@id([userId, collaborationInterestId])
+  @@index([collaborationInterestId]) // For finding users with specific collaboration interests
+  @@index([userId]) // For user's collaboration interests lookup
+}
+
+model Availability {
+  id                    String             @id @default(uuid())
+  userId                String             @unique
+  status                AvailabilityStatus @default(Available)
+  availableForTypes     String[] // Array of availability types
+  timeCommitment        String?
+  preferredMeetingTimes String[] // Array of meeting times
+  location              LocationPreference @default(Both)
+  responseTime          String?
+  nextAvailable         DateTime?
+  user                  User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model PrivacySettings {
+  id                  String            @id @default(uuid())
+  userId              String            @unique
+  profileVisibility   ProfileVisibility @default(members)
+  showInSearch        Boolean           @default(true)
+  appearInSuggestions Boolean           @default(true)
+  messagingOptions    MessagingOptions  @default(connections)
+  newsletter          Boolean           @default(true)
+  recommendedMatches  Boolean           @default(true)
+  industryAlert       Boolean           @default(true)
+  marketingEmails     Boolean           @default(false)
+  profileAnalytics    Boolean           @default(true)
+  user                User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([profileVisibility]) // Fast filtering for public profiles
+  @@index([showInSearch]) // Fast filtering for search visibility
+  @@index([appearInSuggestions]) // Fast filtering for suggestions
+  @@index([profileVisibility, showInSearch]) // Composite for discovery queries
+}
+
+model SocialLinks {
+  id          String  @id @default(uuid())
+  userId      String  @unique
+  linkedinUrl String?
+  githubUrl   String?
+  twitterUrl  String?
+  websiteUrl  String?
+  user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+enum SkillType {
+  known
+  needed
+}
+
+enum MessageRole {
+  user
+  assistant
+}
+
+enum AvailabilityStatus {
+  Available
+  Busy
+  Away
+}
+
+enum LocationPreference {
+  Remote
+  InPerson
+  Both
+}
+
+enum ProfileVisibility {
+  public
+  members
+  private
+}
+
+enum MessagingOptions {
+  everyone
+  connections
+  off
+}

@@ -1,0 +1,101 @@
+name: 🌐 GAE Deploy
+
+on:
+  # Auto‐run on every push to main
+  push:
+    branches:
+      - main
+  # Allow manual runs (for prod)
+  workflow_dispatch:
+
+jobs:
+  staging:
+    # only run on a push to main
+    # if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set short SHA env var
+        run: echo "SHORT_SHA=${GITHUB_SHA::7}" >> $GITHUB_ENV
+
+      - name: Inject env vars into app.yaml
+        run: |
+          sed -i "s|__DATABASE_URL__|${{ secrets.DATABASE_URL }}|g" staging.yaml
+          sed -i "s|__JWT_SECRET__|${{ secrets.JWT_SECRET }}|g" staging.yaml
+          sed -i "s|__INSTANCE_UNIX_SOCKET__|${{ secrets.INSTANCE_UNIX_SOCKET }}|g" staging.yaml
+          sed -i "s|__DB_USER__|${{ secrets.DB_USER }}|g" staging.yaml
+          sed -i "s|__DB_PASS__|${{ secrets.DB_PASS }}|g" staging.yaml
+          sed -i "s|__DB_NAME__|${{ secrets.DB_NAME }}|g" staging.yaml
+          sed -i "s|__GMAIL_USER__|${{ secrets.GMAIL_USER }}|g" staging.yaml
+          sed -i "s|__GMAIL_APP_PASSWORD__|${{ secrets.GMAIL_APP_PASSWORD }}|g" staging.yaml
+          sed -i "s|__BASE_URL__|${{ secrets.STAGING_BASE_URL }}|g" staging.yaml
+          sed -i "s|__FRONTEND_BASE_URL__|${{ secrets.STAGING_FRONTEND_BASE_URL }}|g" staging.yaml
+          sed -i "s|__GEMINI_API_KEY__|${{ secrets.GEMINI_API_KEY }}|g" staging.yaml
+          sed -i "s|__GCP_PROJECT_ID__|${{ secrets.GCP_PROJECT_ID }}|g" staging.yaml
+          sed -i "s|__GCP_SERVICE_ACCOUNT_JSON__|${{ secrets.GCP_SERVICE_ACCOUNT_JSON }}|g" staging.yaml
+
+      - name: Authenticate to GCP (Staging)
+        uses: google-github-actions/auth@v1
+        with:
+          credentials_json: ${{ secrets.STAGING_GCP_SA_KEY }}
+
+      - name: Deploy to App Engine (Staging)
+        uses: google-github-actions/deploy-appengine@v0.5.0
+        with:
+          project_id: ${{ secrets.STAGING_GCP_PROJECT_ID }}
+          promote: true
+          deliverables: staging.yaml
+          version: api-staging-${{ env.SHORT_SHA }}
+          flags: "--verbosity=debug --log-http"
+
+      - name: Post-deploy confirmation
+        run: echo "👩‍💻 Staging deployed at https://api-staging-dot-${{ secrets.STAGING_GCP_PROJECT_ID }}.appspot.com"
+
+  production:
+    # only run when manually triggered
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set short SHA env var
+        run: echo "SHORT_SHA=${GITHUB_SHA::7}" >> $GITHUB_ENV
+
+      - name: Inject env vars into app.yaml
+        run: |
+          sed -i "s|__DATABASE_URL__|${{ secrets.DATABASE_URL }}|g" app.yaml
+          sed -i "s|__JWT_SECRET__|${{ secrets.JWT_SECRET }}|g" app.yaml
+          sed -i "s|__INSTANCE_UNIX_SOCKET__|${{ secrets.INSTANCE_UNIX_SOCKET }}|g" app.yaml
+          sed -i "s|__DB_USER__|${{ secrets.DB_USER }}|g" app.yaml
+          sed -i "s|__DB_PASS__|${{ secrets.DB_PASS }}|g" app.yaml
+          sed -i "s|__DB_NAME__|${{ secrets.DB_NAME }}|g" app.yaml
+          sed -i "s|__GMAIL_USER__|${{ secrets.GMAIL_USER }}|g" app.yaml
+          sed -i "s|__GMAIL_APP_PASSWORD__|${{ secrets.GMAIL_APP_PASSWORD }}|g" app.yaml
+          sed -i "s|__BASE_URL__|${{ secrets.PROD_BASE_URL }}|g" app.yaml
+          sed -i "s|__FRONTEND_BASE_URL__|${{ secrets.STAGING_FRONTEND_BASE_URL }}|g" app.yaml
+          sed -i "s|__GEMINI_API_KEY__|${{ secrets.GEMINI_API_KEY }}|g" app.yaml
+          sed -i "s|__GCP_PROJECT_ID__|${{ secrets.GCP_PROJECT_ID }}|g" app.yaml
+          sed -i "s|__GCP_SERVICE_ACCOUNT_JSON__|${{ secrets.GCP_SERVICE_ACCOUNT_JSON }}|g" app.yaml
+
+      - name: Authenticate to GCP (Production)
+        uses: google-github-actions/auth@v1
+        with:
+          credentials_json: ${{ secrets.PROD_GCP_SA_KEY }}
+
+      - name: Deploy to App Engine (Production)
+        uses: google-github-actions/deploy-appengine@v0.5.0
+        with:
+          project_id: ${{ secrets.PROD_GCP_PROJECT_ID }}
+          promote: true
+          deliverables: app.yaml
+          version: api-prod-${{ env.SHORT_SHA }}
+          flags: "--verbosity=debug --log-http"
+
+      - name: Post-deploy confirmation
+        run: echo "🚀 Production live at https://${{ secrets.PROD_GCP_PROJECT_ID }}.appspot.com"

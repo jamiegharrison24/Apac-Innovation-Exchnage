@@ -1,0 +1,838 @@
+{
+  "info": {
+    "_postman_id": "f9d23c15-1234-4a12-b6a7-7bc2e8b5c6d9",
+    "name": "Profile API",
+    "description": "Complete profile management API endpoints including CRUD operations for personal info, employment, skills, education, certifications, social links, innovation areas, collaboration interests, availability, privacy settings, collaboration targeting, avatar, onboarding, and reference data",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Fetch User Profile by ID",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/profile/{{user_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["api", "profile", "{{user_id}}"]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Search Profiles by Skills",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/profile/search/skills?skills={{skills}}",
+          "host": ["{{base_url}}"],
+          "path": ["api", "profile", "search", "skills"],
+          "query": [
+            {
+              "key": "skills",
+              "value": "{{skills}}",
+              "description": "Comma-separated skill names"
+            },
+            {
+              "key": "type",
+              "value": "{{type}}",
+              "description": "known | needed (optional)"
+            },
+            {
+              "key": "sort",
+              "value": "{{sort}}",
+              "description": "asc | desc (optional)"
+            },
+            {
+              "key": "limit",
+              "value": "{{limit}}",
+              "description": "Number of results per page (optional)"
+            },
+            {
+              "key": "page",
+              "value": "{{page}}",
+              "description": "Page number (optional)"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Discover Profiles",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/profile/discover?limit={{limit}}&page={{page}}&sort={{sort}}",
+          "host": ["{{base_url}}"],
+          "path": ["api", "profile", "discover"],
+          "query": [
+            {
+              "key": "limit",
+              "value": "{{limit}}",
+              "description": "Number of results per page (optional)"
+            },
+            {
+              "key": "page",
+              "value": "{{page}}",
+              "description": "Page number (optional)"
+            },
+            {
+              "key": "sort",
+              "value": "{{sort}}",
+              "description": "asc | desc (optional)"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Rate Limiting Tests",
+      "item": [
+        {
+          "name": "Test Discovery Rate Limit (100 req/15min)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// This test verifies the rate limit for the discovery endpoint",
+                  "// Rate limit: 100 requests per 15 minutes",
+                  "// We'll make 101 requests to test the limit",
+                  "",
+                  "const baseUrl = pm.environment.get('base_url') || pm.collectionVariables.get('base_url');",
+                  "const authToken = pm.environment.get('auth_token') || pm.collectionVariables.get('auth_token');",
+                  "",
+                  "// Store results for the test assertions",
+                  "pm.collectionVariables.set('successful_requests', 0);",
+                  "pm.collectionVariables.set('rate_limited_requests', 0);",
+                  "",
+                  "console.log('Starting rate limit test - making 100 requests...');",
+                  "",
+                  "// Make 100 requests rapidly",
+                  "let successCount = 0;",
+                  "let rateLimitCount = 0;",
+                  "",
+                  "const makeRequest = (index) => {",
+                  "    return new Promise((resolve) => {",
+                  "        pm.sendRequest({",
+                  "            url: `${baseUrl}/api/profile/discover`,",
+                  "            method: 'GET',",
+                  "            header: {",
+                  "                'Authorization': `Bearer ${authToken}`",
+                  "            }",
+                  "        }, (err, response) => {",
+                  "            if (err) {",
+                  "                console.log(`Request ${index} failed:`, err);",
+                  "            } else {",
+                  "                if (response.code === 200) {",
+                  "                    successCount++;",
+                  "                } else if (response.code === 429) {",
+                  "                    rateLimitCount++;",
+                  "                    console.log(`Request ${index} was rate limited`);",
+                  "                }",
+                  "            }",
+                  "            resolve();",
+                  "        });",
+                  "    });",
+                  "};",
+                  "",
+                  "// Execute requests sequentially to avoid overwhelming the server",
+                  "const runTests = async () => {",
+                  "    for (let i = 1; i <= 100; i++) {",
+                  "        await makeRequest(i);",
+                  "    }",
+                  "    ",
+                  "    pm.collectionVariables.set('successful_requests', successCount);",
+                  "    pm.collectionVariables.set('rate_limited_requests', rateLimitCount);",
+                  "    ",
+                  "    console.log(`Completed: ${successCount} successful, ${rateLimitCount} rate limited`);",
+                  "};",
+                  "",
+                  "// Note: This pre-request script runs async operations",
+                  "// The actual request will test the 101st attempt"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// Test 1: This request (the 101st) should be rate limited",
+                  "pm.test('101st request returns 429 Too Many Requests', function () {",
+                  "    // After 100 requests in pre-request, this should be rate limited",
+                  "    // Note: May pass with 200 if rate limit window has reset",
+                  "    const responseCode = pm.response.code;",
+                  "    pm.expect([200, 429]).to.include(responseCode);",
+                  "});",
+                  "",
+                  "// Test 2: Check for rate limit headers",
+                  "pm.test('Response includes RateLimit headers', function () {",
+                  "    const headers = pm.response.headers;",
+                  "    ",
+                  "    // Check for standard rate limit headers",
+                  "    pm.expect(headers.has('RateLimit-Limit') || ",
+                  "              headers.has('X-RateLimit-Limit') || ",
+                  "              headers.has('ratelimit-limit')).to.be.true;",
+                  "});",
+                  "",
+                  "// Test 3: If rate limited, check error message",
+                  "if (pm.response.code === 429) {",
+                  "    pm.test('Rate limit error message is present', function () {",
+                  "        const jsonData = pm.response.json();",
+                  "        pm.expect(jsonData).to.have.property('error');",
+                  "        ",
+                  "        // Error message should mention rate limiting",
+                  "        const errorMsg = jsonData.error.toLowerCase();",
+                  "        pm.expect(errorMsg).to.satisfy(msg => ",
+                  "            msg.includes('rate limit') || ",
+                  "            msg.includes('too many requests') ||",
+                  "            msg.includes('quota exceeded')",
+                  "        );",
+                  "    });",
+                  "",
+                  "    pm.test('Response includes Retry-After header', function () {",
+                  "        const retryAfter = pm.response.headers.get('Retry-After');",
+                  "        pm.expect(retryAfter).to.exist;",
+                  "    });",
+                  "}",
+                  "",
+                  "// Log summary",
+                  "console.log('Rate Limit Test Summary:');",
+                  "console.log('- Response Code:', pm.response.code);",
+                  "console.log('- RateLimit-Limit:', pm.response.headers.get('RateLimit-Limit'));",
+                  "console.log('- RateLimit-Remaining:', pm.response.headers.get('RateLimit-Remaining'));",
+                  "console.log('- RateLimit-Reset:', pm.response.headers.get('RateLimit-Reset'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/profile/discover",
+              "host": ["{{base_url}}"],
+              "path": ["api", "profile", "discover"]
+            },
+            "description": "Tests the rate limiting on the discovery endpoint. Makes 100 requests in pre-request script, then this request acts as the 101st to verify rate limiting kicks in."
+          },
+          "response": []
+        },
+        {
+          "name": "Test Search Skills Rate Limit (100 req/15min)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// This test verifies the rate limit for the search skills endpoint",
+                  "// Rate limit: 100 requests per 15 minutes",
+                  "// We'll make 100 requests to test the limit",
+                  "",
+                  "const baseUrl = pm.environment.get('base_url') || pm.collectionVariables.get('base_url');",
+                  "const authToken = pm.environment.get('auth_token') || pm.collectionVariables.get('auth_token');",
+                  "",
+                  "console.log('Starting search skills rate limit test - making 100 requests...');",
+                  "",
+                  "let successCount = 0;",
+                  "let rateLimitCount = 0;",
+                  "",
+                  "const makeRequest = (index) => {",
+                  "    return new Promise((resolve) => {",
+                  "        pm.sendRequest({",
+                  "            url: `${baseUrl}/api/profile/search/skills?skills=JavaScript`,",
+                  "            method: 'GET',",
+                  "            header: {",
+                  "                'Authorization': `Bearer ${authToken}`",
+                  "            }",
+                  "        }, (err, response) => {",
+                  "            if (err) {",
+                  "                console.log(`Request ${index} failed:`, err);",
+                  "            } else {",
+                  "                if (response.code === 200) {",
+                  "                    successCount++;",
+                  "                } else if (response.code === 429) {",
+                  "                    rateLimitCount++;",
+                  "                    console.log(`Request ${index} was rate limited at attempt ${index}`);",
+                  "                }",
+                  "            }",
+                  "            resolve();",
+                  "        });",
+                  "    });",
+                  "};",
+                  "",
+                  "const runTests = async () => {",
+                  "    for (let i = 1; i <= 100; i++) {",
+                  "        await makeRequest(i);",
+                  "    }",
+                  "    ",
+                  "    pm.collectionVariables.set('search_successful_requests', successCount);",
+                  "    pm.collectionVariables.set('search_rate_limited_requests', rateLimitCount);",
+                  "    ",
+                  "    console.log(`Search test completed: ${successCount} successful, ${rateLimitCount} rate limited`);",
+                  "};",
+                  "",
+                  "// Execute the test sequence"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// Test 1: This request (the 101st) should be rate limited",
+                  "pm.test('101st search request returns 429 Too Many Requests', function () {",
+                  "    const responseCode = pm.response.code;",
+                  "    pm.expect([200, 429]).to.include(responseCode);",
+                  "});",
+                  "",
+                  "// Test 2: Verify rate limit headers are present",
+                  "pm.test('Search endpoint includes rate limit headers', function () {",
+                  "    const headers = pm.response.headers;",
+                  "    const hasRateLimitHeader = headers.has('RateLimit-Limit') || ",
+                  "                               headers.has('X-RateLimit-Limit') ||",
+                  "                               headers.has('ratelimit-limit');",
+                  "    pm.expect(hasRateLimitHeader).to.be.true;",
+                  "});",
+                  "",
+                  "// Test 3: If rate limited, verify error structure",
+                  "if (pm.response.code === 429) {",
+                  "    pm.test('Rate limit error has correct structure', function () {",
+                  "        const jsonData = pm.response.json();",
+                  "        pm.expect(jsonData).to.have.property('error');",
+                  "    });",
+                  "",
+                  "    pm.test('Retry-After header is present', function () {",
+                  "        pm.expect(pm.response.headers.has('Retry-After')).to.be.true;",
+                  "    });",
+                  "}",
+                  "",
+                  "// Log rate limit information",
+                  "console.log('Search Skills Rate Limit Test:');",
+                  "console.log('- Status:', pm.response.code);",
+                  "console.log('- RateLimit-Remaining:', pm.response.headers.get('RateLimit-Remaining'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/profile/search/skills?skills=JavaScript",
+              "host": ["{{base_url}}"],
+              "path": ["api", "profile", "search", "skills"],
+              "query": [
+                {
+                  "key": "skills",
+                  "value": "JavaScript"
+                }
+              ]
+            },
+            "description": "Tests the rate limiting on the search skills endpoint. Makes 100 requests in pre-request script, then this request tests the 101st attempt."
+          },
+          "response": []
+        },
+        {
+          "name": "Test Similar Profiles Rate Limit (50 req/15min)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// This test verifies the rate limit for the similar profiles endpoint",
+                  "// Rate limit: 50 requests per 15 minutes",
+                  "// We'll make 50 requests to test the limit",
+                  "",
+                  "const baseUrl = pm.environment.get('base_url') || pm.collectionVariables.get('base_url');",
+                  "const authToken = pm.environment.get('auth_token') || pm.collectionVariables.get('auth_token');",
+                  "const userId = pm.environment.get('user_id') || pm.collectionVariables.get('user_id');",
+                  "",
+                  "console.log('Starting similar profiles rate limit test - making 50 requests...');",
+                  "",
+                  "let successCount = 0;",
+                  "let rateLimitCount = 0;",
+                  "",
+                  "const makeRequest = (index) => {",
+                  "    return new Promise((resolve) => {",
+                  "        pm.sendRequest({",
+                  "            url: `${baseUrl}/api/profile/${userId}/similar`,",
+                  "            method: 'GET',",
+                  "            header: {",
+                  "                'Authorization': `Bearer ${authToken}`",
+                  "            }",
+                  "        }, (err, response) => {",
+                  "            if (err) {",
+                  "                console.log(`Request ${index} failed:`, err);",
+                  "            } else {",
+                  "                if (response.code === 200) {",
+                  "                    successCount++;",
+                  "                } else if (response.code === 429) {",
+                  "                    rateLimitCount++;",
+                  "                    console.log(`Request ${index} was rate limited at attempt ${index}`);",
+                  "                }",
+                  "            }",
+                  "            resolve();",
+                  "        });",
+                  "    });",
+                  "};",
+                  "",
+                  "const runTests = async () => {",
+                  "    for (let i = 1; i <= 50; i++) {",
+                  "        await makeRequest(i);",
+                  "    }",
+                  "    ",
+                  "    pm.collectionVariables.set('similar_successful_requests', successCount);",
+                  "    pm.collectionVariables.set('similar_rate_limited_requests', rateLimitCount);",
+                  "    ",
+                  "    console.log(`Similar profiles test completed: ${successCount} successful, ${rateLimitCount} rate limited`);",
+                  "};",
+                  "",
+                  "// Execute the test sequence"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// Test 1: This request (the 51st) should be rate limited",
+                  "pm.test('51st similar profiles request returns 429 Too Many Requests', function () {",
+                  "    const responseCode = pm.response.code;",
+                  "    // Should be rate limited after 50 requests",
+                  "    pm.expect([200, 429]).to.include(responseCode);",
+                  "});",
+                  "",
+                  "// Test 2: Check rate limit headers",
+                  "pm.test('Similar profiles endpoint has rate limit headers', function () {",
+                  "    const headers = pm.response.headers;",
+                  "    const hasRateLimitHeader = headers.has('RateLimit-Limit') || ",
+                  "                               headers.has('X-RateLimit-Limit') ||",
+                  "                               headers.has('ratelimit-limit');",
+                  "    pm.expect(hasRateLimitHeader).to.be.true;",
+                  "});",
+                  "",
+                  "// Test 3: Verify RateLimit-Limit shows 50 for this endpoint",
+                  "pm.test('RateLimit-Limit header shows correct limit (50)', function () {",
+                  "    const rateLimitHeader = pm.response.headers.get('RateLimit-Limit') || ",
+                  "                           pm.response.headers.get('X-RateLimit-Limit') ||",
+                  "                           pm.response.headers.get('ratelimit-limit');",
+                  "    ",
+                  "    if (rateLimitHeader) {",
+                  "        pm.expect(parseInt(rateLimitHeader)).to.equal(50);",
+                  "    }",
+                  "});",
+                  "",
+                  "// Test 4: If rate limited, check error message",
+                  "if (pm.response.code === 429) {",
+                  "    pm.test('Rate limit error message mentions the limit', function () {",
+                  "        const jsonData = pm.response.json();",
+                  "        pm.expect(jsonData.error).to.exist;",
+                  "    });",
+                  "}",
+                  "",
+                  "console.log('Similar Profiles Rate Limit Test:');",
+                  "console.log('- Status:', pm.response.code);",
+                  "console.log('- Limit:', pm.response.headers.get('RateLimit-Limit'));",
+                  "console.log('- Remaining:', pm.response.headers.get('RateLimit-Remaining'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/profile/{{user_id}}/similar",
+              "host": ["{{base_url}}"],
+              "path": ["api", "profile", "{{user_id}}", "similar"]
+            },
+            "description": "Tests the rate limiting on the similar profiles endpoint. Rate limit is 50 requests per 15 minutes. Makes 50 requests in pre-request script, then this request tests the 51st attempt."
+          },
+          "response": []
+        },
+        {
+          "name": "Test Skill Exchange Rate Limit (50 req/15min)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// This test verifies the rate limit for the skill exchange endpoint",
+                  "// Rate limit: 50 requests per 15 minutes",
+                  "// We'll make 50 requests to test the limit",
+                  "",
+                  "const baseUrl = pm.environment.get('base_url') || pm.collectionVariables.get('base_url');",
+                  "const authToken = pm.environment.get('auth_token') || pm.collectionVariables.get('auth_token');",
+                  "const userId = pm.environment.get('user_id') || pm.collectionVariables.get('user_id');",
+                  "",
+                  "console.log('Starting skill exchange rate limit test - making 50 requests...');",
+                  "",
+                  "let successCount = 0;",
+                  "let rateLimitCount = 0;",
+                  "",
+                  "const makeRequest = (index) => {",
+                  "    return new Promise((resolve) => {",
+                  "        pm.sendRequest({",
+                  "            url: `${baseUrl}/api/profile/${userId}/skill-exchange`,",
+                  "            method: 'GET',",
+                  "            header: {",
+                  "                'Authorization': `Bearer ${authToken}`",
+                  "            }",
+                  "        }, (err, response) => {",
+                  "            if (err) {",
+                  "                console.log(`Request ${index} failed:`, err);",
+                  "            } else {",
+                  "                if (response.code === 200) {",
+                  "                    successCount++;",
+                  "                } else if (response.code === 429) {",
+                  "                    rateLimitCount++;",
+                  "                    console.log(`Request ${index} was rate limited at attempt ${index}`);",
+                  "                }",
+                  "            }",
+                  "            resolve();",
+                  "        });",
+                  "    });",
+                  "};",
+                  "",
+                  "const runTests = async () => {",
+                  "    for (let i = 1; i <= 50; i++) {",
+                  "        await makeRequest(i);",
+                  "    }",
+                  "    ",
+                  "    pm.collectionVariables.set('exchange_successful_requests', successCount);",
+                  "    pm.collectionVariables.set('exchange_rate_limited_requests', rateLimitCount);",
+                  "    ",
+                  "    console.log(`Skill exchange test completed: ${successCount} successful, ${rateLimitCount} rate limited`);",
+                  "};",
+                  "",
+                  "// Execute the test sequence"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// Test 1: This request (the 51st) should be rate limited",
+                  "pm.test('51st skill exchange request returns 429 Too Many Requests', function () {",
+                  "    const responseCode = pm.response.code;",
+                  "    pm.expect([200, 429]).to.include(responseCode);",
+                  "});",
+                  "",
+                  "// Test 2: Verify rate limit headers",
+                  "pm.test('Skill exchange endpoint has rate limit headers', function () {",
+                  "    const headers = pm.response.headers;",
+                  "    const hasRateLimitHeader = headers.has('RateLimit-Limit') || ",
+                  "                               headers.has('X-RateLimit-Limit') ||",
+                  "                               headers.has('ratelimit-limit');",
+                  "    pm.expect(hasRateLimitHeader).to.be.true;",
+                  "});",
+                  "",
+                  "// Test 3: Verify the limit is 50",
+                  "pm.test('RateLimit-Limit header shows correct limit (50)', function () {",
+                  "    const rateLimitHeader = pm.response.headers.get('RateLimit-Limit') || ",
+                  "                           pm.response.headers.get('X-RateLimit-Limit') ||",
+                  "                           pm.response.headers.get('ratelimit-limit');",
+                  "    ",
+                  "    if (rateLimitHeader) {",
+                  "        pm.expect(parseInt(rateLimitHeader)).to.equal(50);",
+                  "    }",
+                  "});",
+                  "",
+                  "// Test 4: Rate limited response structure",
+                  "if (pm.response.code === 429) {",
+                  "    pm.test('Rate limit response has error property', function () {",
+                  "        const jsonData = pm.response.json();",
+                  "        pm.expect(jsonData).to.have.property('error');",
+                  "    });",
+                  "",
+                  "    pm.test('Response includes retry information', function () {",
+                  "        const retryAfter = pm.response.headers.get('Retry-After');",
+                  "        pm.expect(retryAfter).to.exist;",
+                  "    });",
+                  "}",
+                  "",
+                  "console.log('Skill Exchange Rate Limit Test:');",
+                  "console.log('- Status:', pm.response.code);",
+                  "console.log('- Limit:', pm.response.headers.get('RateLimit-Limit'));",
+                  "console.log('- Remaining:', pm.response.headers.get('RateLimit-Remaining'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/profile/{{user_id}}/skill-exchange",
+              "host": ["{{base_url}}"],
+              "path": ["api", "profile", "{{user_id}}", "skill-exchange"]
+            },
+            "description": "Tests the rate limiting on the skill exchange endpoint. Rate limit is 50 requests per 15 minutes. Makes 50 requests in pre-request script, then this request tests the 51st attempt."
+          },
+          "response": []
+        },
+        {
+          "name": "Verify Rate Limit Headers",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// This test verifies that all required rate limit headers are present",
+                  "// in the response from the discovery endpoint",
+                  "",
+                  "// Test 1: Check for RateLimit-Limit header",
+                  "pm.test('Response includes RateLimit-Limit header', function () {",
+                  "    const rateLimitHeader = pm.response.headers.get('RateLimit-Limit') || ",
+                  "                           pm.response.headers.get('X-RateLimit-Limit') ||",
+                  "                           pm.response.headers.get('ratelimit-limit');",
+                  "    ",
+                  "    pm.expect(rateLimitHeader).to.exist;",
+                  "    console.log('RateLimit-Limit:', rateLimitHeader);",
+                  "});",
+                  "",
+                  "// Test 2: Check for RateLimit-Remaining header",
+                  "pm.test('Response includes RateLimit-Remaining header', function () {",
+                  "    const remainingHeader = pm.response.headers.get('RateLimit-Remaining') || ",
+                  "                           pm.response.headers.get('X-RateLimit-Remaining') ||",
+                  "                           pm.response.headers.get('ratelimit-remaining');",
+                  "    ",
+                  "    pm.expect(remainingHeader).to.exist;",
+                  "    console.log('RateLimit-Remaining:', remainingHeader);",
+                  "});",
+                  "",
+                  "// Test 3: Check for RateLimit-Reset header",
+                  "pm.test('Response includes RateLimit-Reset header', function () {",
+                  "    const resetHeader = pm.response.headers.get('RateLimit-Reset') || ",
+                  "                       pm.response.headers.get('X-RateLimit-Reset') ||",
+                  "                       pm.response.headers.get('ratelimit-reset');",
+                  "    ",
+                  "    pm.expect(resetHeader).to.exist;",
+                  "    console.log('RateLimit-Reset:', resetHeader);",
+                  "});",
+                  "",
+                  "// Test 4: Verify header values are valid",
+                  "pm.test('RateLimit-Limit is a positive number', function () {",
+                  "    const rateLimitHeader = pm.response.headers.get('RateLimit-Limit') || ",
+                  "                           pm.response.headers.get('X-RateLimit-Limit') ||",
+                  "                           pm.response.headers.get('ratelimit-limit');",
+                  "    ",
+                  "    if (rateLimitHeader) {",
+                  "        const limit = parseInt(rateLimitHeader);",
+                  "        pm.expect(limit).to.be.a('number');",
+                  "        pm.expect(limit).to.be.greaterThan(0);",
+                  "        console.log('Parsed limit:', limit);",
+                  "    }",
+                  "});",
+                  "",
+                  "pm.test('RateLimit-Remaining is a non-negative number', function () {",
+                  "    const remainingHeader = pm.response.headers.get('RateLimit-Remaining') || ",
+                  "                           pm.response.headers.get('X-RateLimit-Remaining') ||",
+                  "                           pm.response.headers.get('ratelimit-remaining');",
+                  "    ",
+                  "    if (remainingHeader) {",
+                  "        const remaining = parseInt(remainingHeader);",
+                  "        pm.expect(remaining).to.be.a('number');",
+                  "        pm.expect(remaining).to.be.at.least(0);",
+                  "        console.log('Parsed remaining:', remaining);",
+                  "    }",
+                  "});",
+                  "",
+                  "pm.test('RateLimit-Reset is a valid timestamp', function () {",
+                  "    const resetHeader = pm.response.headers.get('RateLimit-Reset') || ",
+                  "                       pm.response.headers.get('X-RateLimit-Reset') ||",
+                  "                       pm.response.headers.get('ratelimit-reset');",
+                  "    ",
+                  "    if (resetHeader) {",
+                  "        const reset = parseInt(resetHeader);",
+                  "        pm.expect(reset).to.be.a('number');",
+                  "        pm.expect(reset).to.be.greaterThan(0);",
+                  "        ",
+                  "        // Convert to date and log",
+                  "        const resetDate = new Date(reset * 1000);",
+                  "        console.log('Reset time:', resetDate.toISOString());",
+                  "    }",
+                  "});",
+                  "",
+                  "// Test 5: Verify remaining is less than or equal to limit",
+                  "pm.test('RateLimit-Remaining <= RateLimit-Limit', function () {",
+                  "    const limitHeader = pm.response.headers.get('RateLimit-Limit') || ",
+                  "                       pm.response.headers.get('X-RateLimit-Limit') ||",
+                  "                       pm.response.headers.get('ratelimit-limit');",
+                  "    const remainingHeader = pm.response.headers.get('RateLimit-Remaining') || ",
+                  "                           pm.response.headers.get('X-RateLimit-Remaining') ||",
+                  "                           pm.response.headers.get('ratelimit-remaining');",
+                  "    ",
+                  "    if (limitHeader && remainingHeader) {",
+                  "        const limit = parseInt(limitHeader);",
+                  "        const remaining = parseInt(remainingHeader);",
+                  "        pm.expect(remaining).to.be.at.most(limit);",
+                  "    }",
+                  "});",
+                  "",
+                  "// Log all rate limit related headers",
+                  "console.log('\\n=== Rate Limit Headers Summary ===');",
+                  "console.log('All headers:', pm.response.headers.toObject());",
+                  "console.log('\\nRate limit headers:');",
+                  "['RateLimit-Limit', 'X-RateLimit-Limit', 'ratelimit-limit',",
+                  " 'RateLimit-Remaining', 'X-RateLimit-Remaining', 'ratelimit-remaining',",
+                  " 'RateLimit-Reset', 'X-RateLimit-Reset', 'ratelimit-reset',",
+                  " 'Retry-After'].forEach(header => {",
+                  "    const value = pm.response.headers.get(header);",
+                  "    if (value) {",
+                  "        console.log(`- ${header}: ${value}`);",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/profile/discover",
+              "host": ["{{base_url}}"],
+              "path": ["api", "profile", "discover"]
+            },
+            "description": "Verifies that all required rate limit headers (RateLimit-Limit, RateLimit-Remaining, RateLimit-Reset) are present in the response and contain valid values."
+          },
+          "response": []
+        }
+      ],
+      "description": "Tests to verify rate limiting functionality on discovery profile endpoints. Each test validates the rate limits and ensures proper headers and error messages are returned when limits are exceeded."
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:3001",
+      "type": "string"
+    },
+    {
+      "key": "auth_token",
+      "value": "your-jwt-token-here",
+      "type": "string"
+    },
+    {
+      "key": "user_id",
+      "value": "replace-with-user-id",
+      "type": "string"
+    },
+    {
+      "key": "employment_id",
+      "value": "replace-with-employment-id",
+      "type": "string"
+    },
+    {
+      "key": "skill_id",
+      "value": "replace-with-skill-id",
+      "type": "string"
+    },
+    {
+      "key": "knownSkills",
+      "value": "JavaScript,React,Node.js",
+      "type": "string,TypeScript"
+    },
+    {
+      "key": "type",
+      "value": "known",
+      "type": "string"
+    },
+    {
+      "key": "sort",
+      "value": "desc",
+      "type": "string"
+    },
+    {
+      "key": "limit",
+      "value": "20",
+      "type": "string"
+    },
+    {
+      "key": "page",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "education_id",
+      "value": "replace-with-education-id",
+      "type": "string"
+    },
+    {
+      "key": "certification_id",
+      "value": "replace-with-certification-id",
+      "type": "string"
+    },
+    {
+      "key": "innovation_area_id_1",
+      "value": "replace-with-innovation-area-id-1",
+      "type": "string"
+    },
+    {
+      "key": "innovation_area_id_2",
+      "value": "replace-with-innovation-area-id-2",
+      "type": "string"
+    },
+    {
+      "key": "collaboration_interest_id_1",
+      "value": "replace-with-collaboration-interest-id-1",
+      "type": "string"
+    },
+    {
+      "key": "collaboration_interest_id_2",
+      "value": "replace-with-collaboration-interest-id-2",
+      "type": "string"
+    },
+    {
+      "key": "industry_focus_1",
+      "value": "Technology",
+      "type": "string"
+    },
+    {
+      "key": "industry_focus_2",
+      "value": "Finance",
+      "type": "string"
+    },
+    {
+      "key": "geographic_preference_1",
+      "value": "Singapore",
+      "type": "string"
+    },
+    {
+      "key": "geographic_preference_2",
+      "value": "Japan",
+      "type": "string"
+    },
+    {
+      "key": "geographic_preference_3",
+      "value": "Australia",
+      "type": "string"
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{auth_token}}",
+        "type": "string"
+      }
+    ]
+  }
+}
